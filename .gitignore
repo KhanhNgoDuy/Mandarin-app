@@ -1,0 +1,9 @@
+.venv/
+data/
+__pycache__/
+.pytest_cache/
+# Nội dung sách và dữ liệu chia sẻ: không đưa lên repo
+*.pdf
+chia-se*.zip
+*.key
+*.db

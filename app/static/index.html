@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đọc tiếng Trung</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <select id="book" aria-label="Chọn sách"></select>
+  <span class="group"><button id="addfile" title="Chọn một hoặc nhiều file PDF">Thêm file</button><button id="addfolder" title="Thêm mọi PDF trong một thư mục">Thêm thư mục</button></span>
+  <span class="group">
+    <button id="prev" title="Trang trước (←)" aria-label="Trang trước">‹</button>
+    <input id="page" type="number" min="1" aria-label="Số trang"><span id="total"></span>
+    <button id="next" title="Trang sau (→)" aria-label="Trang sau">›</button>
+  </span>
+  <span class="group">
+    <button id="zoomout" aria-label="Thu nhỏ">−</button><button id="zoomin" aria-label="Phóng to">+</button>
+  </span>
+  <button id="share" title="Xuất hoặc nhập chữ đã quét, chữ đã sửa và danh sách từ">Chia sẻ</button>
+  <button id="scan" title="Nhận chữ trước cho cả sách, chạy nền">Quét cả sách</button>
+  <span id="status" role="status"></span>
+</header>
+<main>
+  <section id="viewer"><div id="sheet"><img id="image" alt="" draggable="false"><div id="layer" lang="zh-Hant"></div></div>
+    <div id="empty" hidden><h1>Chưa có sách nào</h1><p>Chọn file PDF, hoặc cả thư mục chứa PDF. App chỉ đọc, không sửa file gốc.</p>
+      <button id="addfile2" class="primary">Chọn file PDF</button> <button id="addfolder2">Chọn thư mục</button>
+      <form id="pathform"><input id="path" placeholder="hoặc dán đường dẫn thư mục / file PDF"><button>Thêm</button></form></div>
+  </section>
+  <aside>
+    <nav role="tablist">
+      <button data-tab="lookup" class="on">Tra cứu</button>
+      <button data-tab="chat">Hỏi đáp</button>
+      <button data-tab="vocab">Sổ từ</button>
+      <button data-tab="review">Ôn tập <b id="due"></b></button>
+    </nav>
+    <div id="lookup" class="tab"></div>
+    <div id="chat" class="tab" hidden></div>
+    <div id="vocab" class="tab" hidden></div>
+    <div id="review" class="tab" hidden></div>
+  </aside>
+</main>
+<dialog id="sharebox" aria-label="Chia sẻ dữ liệu"></dialog>
+<script type="module" src="/static/reader.js"></script>
+</body>
+</html>

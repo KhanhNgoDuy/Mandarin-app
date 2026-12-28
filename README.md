@@ -1,0 +1,35 @@
+# Đọc tiếng Trung từ PDF
+
+App chạy trên máy bạn, dành cho người Việt học tiếng Trung Phồn thể: nhận chữ (OCR) từ giáo trình PDF, bấm hoặc bôi đen để tra pinyin, âm Hán Việt và nghĩa Việt, lưu từ để ôn, dịch câu và hỏi đáp bằng Gemini.
+
+## Cài đặt (Windows 10/11, 64-bit)
+
+1. Cài [Python 3.14 bản 64-bit](https://www.python.org/downloads/).
+2. Tải mã nguồn: `git clone`, hoặc **Code → Download ZIP** rồi giải nén.
+3. Bấm đúp `run.bat`. Lần đầu cần mạng để tải thư viện, từ điển và model nhận chữ, có thể mất vài phút. Nếu Windows cảnh báo, chọn **More info → Run anyway**.
+
+Trình duyệt sẽ mở `http://127.0.0.1:8765`. Đóng cửa sổ `run.bat` để tắt app. Những lần sau chỉ dịch câu và hỏi đáp Gemini cần mạng. Card đồ họa hỗ trợ DirectX 12 giúp nhận chữ nhanh hơn nhiều; không có thì app chạy bằng CPU.
+
+Cập nhật: `git pull`, xóa `.venv\ok.txt` nếu `requirements.txt` thay đổi, rồi chạy lại `run.bat`. Repo không kèm giáo trình; bạn tự thêm file PDF của mình.
+
+## Cách dùng
+
+- **Thêm file**: chọn một hoặc nhiều file PDF. **Thêm thư mục**: thêm mọi PDF trong thư mục. File gốc chỉ được đọc, không bị sửa.
+- **Tra**: bấm một chữ để tra cả từ, hoặc bôi đen cụm/câu.
+- **Gạch vàng**: chữ OCR chưa chắc. Bấm vào để xác nhận hoặc sửa.
+- **Quét cả sách**: nhận chữ trước, chạy nền.
+- **Dịch câu / Hỏi đáp**: dùng Gemini API. Lần đầu, mở tab Hỏi đáp và dán key tạo ở https://aistudio.google.com/apikey. Câu đã dịch và hội thoại được lưu lại, xem không cần mạng.
+- **Hỏi trên trang Gemini**: copy câu hỏi và mở Gemini, bấm Ctrl+V để dán (dùng gói trả phí của bạn).
+
+**Chia sẻ**: nút Chia sẻ → Xuất dữ liệu tạo `chia-se.zip` gồm chữ đã quét, chữ đã sửa và (tuỳ chọn) danh sách từ; không gồm lịch ôn, hội thoại hay API key. Người nhận thêm đúng file PDF đó rồi bấm Nhập dữ liệu; dữ liệu sẵn có của họ được giữ nguyên. Đừng gửi `data/app.db`.
+
+Dữ liệu của bạn (sổ từ, bản sửa) nằm ở `data/app.db`; sao lưu file này là đủ. API key nằm riêng ở `data/gemini.key` (chữ thường, không mã hóa); đừng chia sẻ file này.
+
+Bộ nhận chữ chỉ nạp khi có trang cần quét và tự tắt sau 2 phút không dùng để trả RAM/VRAM; đổi bằng `MANDARIN_OCR_IDLE` (giây).
+
+Tuỳ chọn: đặt `MANDARIN_GEMINI_MODEL` để đổi model (mặc định `gemini-helium`); đặt biến môi trường `MANDARIN_GPU=cpu` nếu GPU gây lỗi (chậm hơn khoảng 20 lần).
+Chạy test: `.venv\Scripts\python -m pytest`
+
+Nguồn: [CVDICT](https://github.com/ph0ngp/CVDICT) (CC BY-SA 4.0), [hanviet-pinyin-wordlist](https://github.com/ph0ngp/hanviet-pinyin-wordlist) (MIT), tần suất từ [jieba](https://github.com/fxsjy/jieba) (MIT), OCR [RapidOCR](https://github.com/RapidAI/RapidOCR) / PP-OCRv6.
+
+Mã nguồn phát hành theo giấy phép [AGPL-3.0](LICENSE).
