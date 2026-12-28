@@ -9,6 +9,7 @@ if not exist .venv\ok.txt (
   .venv\Scripts\python scripts\setup_data.py || goto :fail
   echo ok> .venv\ok.txt
 )
+if not exist data\strokes.db .venv\Scripts\python scripts\setup_data.py --strokes || echo Chua tai duoc du lieu net chu, phan tap viet tam thoi chua dung duoc.
 echo Dang chay tai http://127.0.0.1:8765  -  dong cua so nay de tat.
 .venv\Scripts\python -m app
 if errorlevel 1 goto :fail

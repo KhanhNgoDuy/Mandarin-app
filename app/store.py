@@ -161,10 +161,11 @@ class Store:
                      ease, interval, reps, time.time() + wait, vid)
             return self.one("SELECT * FROM vocab WHERE id=?", vid)
 
-    def vocab_csv(self):
+    def vocab_csv(self, book=None):
         buf = io.StringIO()
         w = csv.writer(buf)
-        for v in self.all("SELECT v.*, b.title FROM vocab v LEFT JOIN books b ON b.id=v.book ORDER BY v.id"):
+        for v in self.all("SELECT v.*, b.title FROM vocab v LEFT JOIN books b ON b.id=v.book "
+                          "WHERE ?1 IS NULL OR v.book=?1 ORDER BY v.id", book):
             source = f"{v['title']} tr.{v['page']}" if v["title"] else ""
             w.writerow([v["word"], v["pinyin"], v["hanviet"], v["meaning"], v["sentence"], source])
         return buf.getvalue().encode("utf-8-sig")

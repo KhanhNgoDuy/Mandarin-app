@@ -1,5 +1,5 @@
-export async function api(path, method = 'GET', body) {
-  const r = await fetch('/api' + path, {method, cache: 'no-store', headers: body ? {'Content-Type': 'application/json'} : {}, body: body && JSON.stringify(body)});
+export async function api(path, method = 'GET', body, signal) {
+  const r = await fetch('/api' + path, {method, signal, cache: 'no-store', headers: body ? {'Content-Type': 'application/json'} : {}, body: body && JSON.stringify(body)});
   if (!r.ok) {
     const e = await r.json().catch(() => ({}));
     throw new Error(typeof e.detail === 'string' ? e.detail : 'Có lỗi, thử lại sau');

@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import dictionary, gemini, ocr, pages, share
+from . import dictionary, gemini, ocr, pages, share, strokes
 from .store import Store
 
 STATIC = Path(__file__).parent / "static"
@@ -157,25 +157,31 @@ def create_app(db_path):
         store.run("UPDATE books SET last_page=? WHERE id=?", body.page, book_id)
         return {"ok": True}
 
+    @app.get("/api/books/{book_id}/ratios")
+    def ratios(book_id: int):
+        return pages.page_ratios(book_or_404(book_id)["path"])
+
     @app.get("/api/books/{book_id}/pages/{page}/image")
     def image(book_id: int, page: int, w: int = 1600):
         book = book_or_404(book_id, page)
         data = pages.render_jpeg(book["path"], page, max(400, min(w, 3200)))
         return Response(data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
 
-    def page_payload(book_id, page):
+    def page_payload(book, page):
+        book_id = book["id"]
         raw = store.load_ocr(book_id, page)
         glyphs = {c["g"] for line in raw for c in line if c.get("g")}
         gfix = {r["glyph"]: r["ch"] for r in store.all("SELECT glyph, ch FROM glyph_fixes WHERE book=?", book_id)}
         fixes = store.all("SELECT * FROM fixes WHERE book=? AND page=? ORDER BY id", book_id, page)
         lines = pages.resolve(raw, store.votes(book_id, glyphs), gfix, fixes)
+        marks, cuts = pages.mark_simplified(book["path"], page, lines)
         out = []
-        for line in lines:
+        for n, line in enumerate(lines):
             # Mỗi ô có thể chứa nhiều ký tự (hiếm): vị trí từ tính theo ô.
             owner = [i for i, c in enumerate(line) for _ in c["c"]]
             words = [(owner[a], owner[b - 1] + 1) for a, b in dictionary.segment("".join(c["c"] for c in line))]
-            out.append({"chars": line, "words": words})
-        return {"lines": out, "device": ocr.device()}
+            out.append({"chars": line, "words": words} | ({"cut": marks[n]} if n in marks else {}))
+        return {"lines": out, "cuts": cuts, "device": ocr.device()}
 
     @app.get("/api/books/{book_id}/pages/{page}/text")
     def text(book_id: int, page: int):
@@ -189,7 +195,7 @@ def create_app(db_path):
         for n in range(page + 1, min(page + 3, book["pages"]) + 1):
             if n not in done:
                 scanner.request(book, n, 1)
-        return page_payload(book_id, page)
+        return page_payload(book, page)
 
     @app.post("/api/books/{book_id}/scan")
     def scan_all(book_id: int):
@@ -211,7 +217,7 @@ def create_app(db_path):
 
     @app.post("/api/books/{book_id}/pages/{page}/fix")
     def fix(book_id: int, page: int, body: Fix):
-        book_or_404(book_id, page)
+        book = book_or_404(book_id, page)
         if store.load_ocr(book_id, page) is None:
             raise HTTPException(409, "Trang chưa được nhận chữ")
         text = body.text.strip()
@@ -227,22 +233,30 @@ def create_app(db_path):
             store.run("INSERT OR REPLACE INTO glyph_fixes VALUES(?,?,?)", book_id, glyph, text)
         store.run("INSERT INTO fixes(book,page,kind,x,y,text) VALUES(?,?,?,?,?,?)",
                   book_id, page, body.kind, body.x, body.y, text)
-        return page_payload(book_id, page)
+        return page_payload(book, page)
 
     @app.post("/api/books/{book_id}/pages/{page}/undo")
     def undo(book_id: int, page: int, body: Undo):
-        book_or_404(book_id, page)
+        book = book_or_404(book_id, page)
         if store.load_ocr(book_id, page) is None:
             raise HTTPException(409, "Trang chưa được nhận chữ")
         store.run("DELETE FROM fixes WHERE book=? AND page=? AND x BETWEEN ? AND ? AND y BETWEEN ? AND ?",
                   book_id, page, body.x0, body.x1, body.y0, body.y1)
         for g in body.glyphs:
             store.run("DELETE FROM glyph_fixes WHERE book=? AND glyph=?", book_id, g)
-        return page_payload(book_id, page)
+        return page_payload(book, page)
 
     @app.post("/api/lookup")
     def lookup(body: Lookup):
         return dictionary.lookup(body.text)
+
+    @app.get("/api/strokes/{ch}")
+    def stroke_data(ch: str):
+        data = strokes.get(ch)
+        if data:
+            return Response(data, media_type="application/json")
+        raise HTTPException(404, f"Chưa có dữ liệu nét của chữ 「{ch}」" if strokes.ready() else
+                            "Chưa tải dữ liệu nét chữ. Hãy bật mạng rồi mở lại run.bat.")
 
     def chat_view(chat):
         keep = ("kind", "question", "selection", "answer")
@@ -324,8 +338,8 @@ def create_app(db_path):
         return {"ok": True}
 
     @app.get("/api/vocab.csv")
-    def export():
-        return Response(store.vocab_csv(), media_type="text/csv; charset=utf-8",
+    def export(book: int | None = None):
+        return Response(store.vocab_csv(book), media_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": 'attachment; filename="tu-vung.csv"'})
 
     @app.get("/api/share")

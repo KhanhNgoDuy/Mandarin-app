@@ -139,3 +139,31 @@ def test_guards(client):
     assert client.post("/api/books", json={"paths": ["Z:/khong-co"]}).status_code == 400
     assert client.post("/api/lookup", json={"text": "行"}, headers={"origin": "https://evil.example"}).status_code == 403
     assert client.get("/api/books", headers={"host": "evil.example"}).status_code == 400
+
+
+def test_page_ratios(client):
+    assert client.get("/api/books/1/ratios").json() == [round(842 / 595, 5)]
+
+
+def test_newest_viewed_page_first_and_old_ones_dropped(monkeypatch):
+    import threading
+    gate, seen = threading.Event(), []
+
+    class Store:
+        def load_ocr(self, book, page):
+            gate.wait(5)
+            seen.append(page)
+            return []
+
+    scanner = pages.Scanner(Store())
+    book = {"id": 1, "path": "x", "stamp": "s"}
+    first = scanner.request(book, 1, 0)
+    while scanner.heap:  # chờ luồng nhận trang 1
+        pass
+    background = scanner.request(book, 50, 5)
+    viewed = {n: scanner.request(book, n, 0) for n in range(2, 12)}
+    gate.set()
+    background.result(5), first.result(5)
+    assert seen == [1, 11, 10, 9, 8, 7, 6, 50]
+    assert all(viewed[n].cancelled() for n in range(2, 6))
+    assert not scanner.jobs

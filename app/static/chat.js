@@ -5,6 +5,7 @@ let where = () => ({}), openBook, chat = null, picked = '', busy = false, ready 
 const box = $('chat');
 
 export function initChat(opts) { ({where, openBook} = opts); }
+export function pageChanged(n) { if ($('chatpage')) $('chatpage').textContent = n; }
 export function setPicked(text) { picked = text; }
 
 /* Hiển thị câu trả lời: chỉ hỗ trợ chữ đậm, gạch đầu dòng, xuống dòng. Không ghép HTML. */
@@ -72,7 +73,7 @@ function composer() {
       el('button', {className: 'link', textContent: 'bỏ', disabled: busy, onclick: () => { picked = ''; draw(); }})) : '',
     area,
     el('div', {className: 'row'}, el('button', {className: 'primary', textContent: busy ? 'Đang trả lời…' : 'Gửi', disabled: busy, onclick: send}),
-      w.page ? el('label', {}, withPage, ` Gửi kèm chữ của trang ${w.page}`) : ''));
+      w.page ? el('label', {}, withPage, ' Gửi kèm chữ của trang ', el('span', {id: 'chatpage', textContent: w.page})) : ''));
 }
 
 const turnView = t => el('div', {className: 'turn'},
@@ -108,8 +109,8 @@ async function draw(waiting) {
 }
 
 /* Khối dịch câu trong tab Tra cứu. Câu đã dịch thì hiện lại ngay, không gọi mạng. */
-export function translateBox(sentence, context) {
-  const {book, page} = where(), body = {sentence, context, book, page};
+export function translateBox(sentence, context, page) {
+  const {book} = where(), body = {sentence, context, book, page};
   const root = el('div', {className: 'box'});
   const show = r => root.replaceChildren(el('h3', {textContent: 'Bản dịch (Gemini)'}), rich(r.turns[0].answer),
     el('button', {textContent: 'Hỏi tiếp về câu này', onclick: guard(async () => { picked = ''; chat = r; await openChat(r.id); await showChat(); box.querySelector('.compose textarea')?.focus(); })}));

@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pymupdf
 
-from . import dictionary, ocr
+from . import dictionary, ocr, simplified
 
 DPI = 200
 LOW_CONFIDENCE = 0.6
@@ -47,11 +47,36 @@ def _page(path, number):
     return _docs[path][number - 1]
 
 
+def page_ratios(path):
+    """Cao / rộng của từng trang, để chừa đúng chỗ trước khi tải ảnh."""
+    with _pdf_lock:
+        _page(path, 1)
+        return [round(p.rect.height / p.rect.width, 5) for p in _docs[path]]
+
+
 def render_jpeg(path, number, width):
     with _pdf_lock:
         page = _page(path, number)
         zoom = width / page.rect.width
         return page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False).tobytes("jpeg", jpg_quality=88)
+
+
+def mark_simplified(path, number, lines):
+    """Đánh dấu dòng thuộc khối Giản thể (số thứ tự dải) và trả về các dải (y0, y1) cần ẩn trên ảnh."""
+    marks, cuts = {}, []
+    blocks = simplified.find(lines)
+    if blocks:
+        with _pdf_lock:
+            page = _page(path, number)
+            zoom = 700 / page.rect.width
+            pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False, colorspace=pymupdf.csGRAY)
+        gray = np.frombuffer(pix.samples, np.uint8).reshape(pix.h, pix.stride)[:, :pix.w]
+        for a, b in blocks:
+            where = simplified.cut(gray, lines, a, b)
+            if where:
+                marks.update(dict.fromkeys(range(a, b), len(cuts)))
+                cuts.append(where)
+    return marks, cuts
 
 
 def _load(path, number):
@@ -195,6 +220,7 @@ def _retype(line, text):
 
 class Scanner:
     """Một luồng OCR duy nhất; trang đang xem được ưu tiên hơn trang quét nền."""
+    KEEP_VIEWED = 6
 
     def __init__(self, store):
         self.store, self.heap, self.jobs = store, [], {}
@@ -207,9 +233,24 @@ class Scanner:
             if key not in self.jobs:
                 self.jobs[key] = Future()
             future = self.jobs[key]
-            heapq.heappush(self.heap, (priority, next(self.order), key, book["path"], book["stamp"]))
+            n = next(self.order)
+            # Trang đang xem (ưu tiên 0): yêu cầu mới nhất làm trước, vì người đọc có thể đã cuộn qua trang cũ.
+            heapq.heappush(self.heap, (priority, -n if priority == 0 else n, key, book["path"], book["stamp"]))
+            if priority == 0:
+                self._drop_stale()
             self.cond.notify()
             return future
+
+    def _drop_stale(self):
+        """Lướt nhanh qua nhiều trang chưa quét: chỉ giữ vài trang mới nhất, không để hàng đợi dài mãi."""
+        viewed = list(dict.fromkeys(item[2] for item in sorted(self.heap) if item[0] == 0))
+        background = {item[2] for item in self.heap if item[0] > 0}
+        stale = {key for key in viewed[self.KEEP_VIEWED:] if key not in background}
+        if stale:
+            self.heap = [item for item in self.heap if item[2] not in stale]
+            heapq.heapify(self.heap)
+            for key in stale:
+                self.jobs.pop(key).cancel()
 
     def pending(self, book_id):
         with self.cond:

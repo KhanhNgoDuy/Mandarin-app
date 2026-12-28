@@ -15,6 +15,15 @@ def test_schedule():
     assert 10 < a < b < c
 
 
+def test_vocab_csv_of_one_book(tmp_path):
+    s = Store(tmp_path / "a.db")
+    a, b = s.add_book("a.pdf", "A", 9, "1"), s.add_book("b.pdf", "B", 9, "1")
+    s.add_vocab("起來", "", "", "", "", a, 1)
+    s.add_vocab("漂亮", "", "", "", "", b, 1)
+    one, both = s.vocab_csv(b).decode("utf-8-sig"), s.vocab_csv().decode("utf-8-sig")
+    assert "漂亮" in one and "起來" not in one and "起來" in both and "漂亮" in both
+
+
 def test_vocab_csv_and_review(tmp_path):
     s = Store(tmp_path / "a.db")
     b = s.add_book("x.pdf", "Bài 1", 5, "1")

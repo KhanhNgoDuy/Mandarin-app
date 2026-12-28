@@ -8,6 +8,7 @@ from pathlib import Path
 
 DB = Path(__file__).resolve().parent.parent / "data" / "dict.db"
 HAN = re.compile(r"[\u3400-\u9fff\uf900-\ufaff\U00020000-\U0003ffff]")
+PAIR = re.compile(r"([^\s|/\[\](),;:，；]+)\|[^\s|/\[\](),;:，；]+")
 MAX_WORD = 10
 # Dị thể thường gặp ở sách Đài Loan mà bảng Hán Việt có thể chỉ ghi một dạng.
 VARIANTS = {}
@@ -56,6 +57,7 @@ def tone_marks(pinyin):
 
 
 def _marks_in_defs(text):
+    text = PAIR.sub(r"\1", text)  # 回來|回来 → 回來: chỉ học Phồn thể
     return re.sub(r"\[([A-Za-z0-9: ]+)\]", lambda m: "[" + tone_marks(re.sub(r"(?<=[1-5])(?=[A-Za-z])", " ", m[1])) + "]", text)
 
 

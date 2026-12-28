@@ -15,8 +15,11 @@ Cập nhật: `git pull`, xóa `.venv\ok.txt` nếu `requirements.txt` thay đ�
 ## Cách dùng
 
 - **Thêm file**: chọn một hoặc nhiều file PDF. **Thêm thư mục**: thêm mọi PDF trong thư mục. File gốc chỉ được đọc, không bị sửa.
+- **Xem**: Ctrl + lăn chuột trên trang để phóng to, hoặc chọn cỡ ở thanh trên. Nút **Cuộn liên tục** đổi giữa lật từng trang và lăn xuống. Kéo vạch giữa trang sách và khung bên phải để đổi độ rộng.
 - **Tra**: bấm một chữ để tra cả từ, hoặc bôi đen cụm/câu.
 - **Gạch vàng**: chữ OCR chưa chắc. Bấm vào để xác nhận hoặc sửa.
+- **Ẩn Giản thể**: bỏ phần in lại bằng chữ Giản thể khỏi trang (chỉ lúc hiển thị). Bấm vạch **Đã ẩn phần Giản thể** để xem lại ở một trang, hoặc tắt nút này để xem ở mọi trang.
+- **Luyện viết**: khi tra một từ, chọn **Xem cách viết** hoặc **Viết từ trí nhớ** (che chữ). App chấm từng nét về vị trí, hướng, hình dạng và thứ tự. Tab **Luyện viết** liệt kê các từ đã lưu nhưng giấu chữ Hán; viết từng từ hoặc **Luyện lần lượt** theo thứ tự ngẫu nhiên. Tab Ôn tập có kiểu **Nhìn nghĩa, viết chữ**.
 - **Quét cả sách**: nhận chữ trước, chạy nền.
 - **Dịch câu / Hỏi đáp**: dùng Gemini API. Lần đầu, mở tab Hỏi đáp và dán key tạo ở https://aistudio.google.com/apikey. Câu đã dịch và hội thoại được lưu lại, xem không cần mạng.
 - **Hỏi trên trang Gemini**: copy câu hỏi và mở Gemini, bấm Ctrl+V để dán (dùng gói trả phí của bạn).
@@ -30,6 +33,6 @@ Bộ nhận chữ chỉ nạp khi có trang cần quét và tự tắt sau 2 ph�
 Tuỳ chọn: đặt `MANDARIN_GEMINI_MODEL` để đổi model (mặc định `gemini-helium`); đặt biến môi trường `MANDARIN_GPU=cpu` nếu GPU gây lỗi (chậm hơn khoảng 20 lần).
 Chạy test: `.venv\Scripts\python -m pytest`
 
-Nguồn: [CVDICT](https://github.com/ph0ngp/CVDICT) (CC BY-SA 4.0), [hanviet-pinyin-wordlist](https://github.com/ph0ngp/hanviet-pinyin-wordlist) (MIT), tần suất từ [jieba](https://github.com/fxsjy/jieba) (MIT), OCR [RapidOCR](https://github.com/RapidAI/RapidOCR) / PP-OCRv6.
+Nguồn: [CVDICT](https://github.com/ph0ngp/CVDICT) (CC BY-SA 4.0), [hanviet-pinyin-wordlist](https://github.com/ph0ngp/hanviet-pinyin-wordlist) (MIT), tần suất từ [jieba](https://github.com/fxsjy/jieba) (MIT), OCR [RapidOCR](https://github.com/RapidAI/RapidOCR) / PP-OCRv6, luyện viết [Hanzi Writer](https://github.com/chanind/hanzi-writer) (MIT) với dữ liệu nét [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data) (từ Make Me a Hanzi, [giấy phép Arphic](https://github.com/chanind/hanzi-writer-data/blob/master/ARPHICPL.TXT)).
 
 Mã nguồn phát hành theo giấy phép [AGPL-3.0](LICENSE).

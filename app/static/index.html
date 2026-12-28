@@ -17,32 +17,46 @@
     <button id="next" title="Trang sau (→)" aria-label="Trang sau">›</button>
   </span>
   <span class="group">
-    <button id="zoomout" aria-label="Thu nhỏ">−</button><button id="zoomin" aria-label="Phóng to">+</button>
+    <button id="zoomout" aria-label="Thu nhỏ">−</button>
+    <select id="zoom" aria-label="Cỡ trang" title="Cỡ trang (Ctrl + lăn chuột trên trang)">
+      <option value="1" id="zoomnow">100%</option>
+      <option value="width">Vừa bề rộng</option><option value="page">Vừa cả trang</option>
+      <option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.5">150%</option>
+      <option value="2">200%</option><option value="3">300%</option><option value="4">400%</option>
+    </select>
+    <button id="zoomin" aria-label="Phóng to">+</button>
   </span>
+  <button id="mode" aria-pressed="false" title="Lăn chuột để đọc hết các trang thay vì lật từng trang">Cuộn liên tục</button>
+  <button id="simp" aria-pressed="true" title="Bỏ phần in lại bằng chữ Giản thể khỏi trang. File PDF không bị sửa">Ẩn Giản thể</button>
   <button id="share" title="Xuất hoặc nhập chữ đã quét, chữ đã sửa và danh sách từ">Chia sẻ</button>
   <button id="scan" title="Nhận chữ trước cho cả sách, chạy nền">Quét cả sách</button>
   <span id="status" role="status"></span>
 </header>
 <main>
-  <section id="viewer"><div id="sheet"><img id="image" alt="" draggable="false"><div id="layer" lang="zh-Hant"></div></div>
+  <section id="viewer" tabindex="0" aria-label="Trang sách"><div id="sheets"></div>
     <div id="empty" hidden><h1>Chưa có sách nào</h1><p>Chọn file PDF, hoặc cả thư mục chứa PDF. App chỉ đọc, không sửa file gốc.</p>
       <button id="addfile2" class="primary">Chọn file PDF</button> <button id="addfolder2">Chọn thư mục</button>
       <form id="pathform"><input id="path" placeholder="hoặc dán đường dẫn thư mục / file PDF"><button>Thêm</button></form></div>
   </section>
-  <aside>
+  <div id="splitter" role="separator" aria-orientation="vertical" aria-label="Độ rộng khung bên phải" aria-valuemin="280" tabindex="0" title="Kéo để đổi độ rộng, bấm đúp để về mặc định"></div>
+  <aside id="side">
     <nav role="tablist">
       <button data-tab="lookup" class="on">Tra cứu</button>
       <button data-tab="chat">Hỏi đáp</button>
       <button data-tab="vocab">Sổ từ</button>
+      <button data-tab="drill">Luyện viết</button>
       <button data-tab="review">Ôn tập <b id="due"></b></button>
     </nav>
     <div id="lookup" class="tab"></div>
     <div id="chat" class="tab" hidden></div>
     <div id="vocab" class="tab" hidden></div>
+    <div id="drill" class="tab" hidden></div>
     <div id="review" class="tab" hidden></div>
   </aside>
 </main>
 <dialog id="sharebox" aria-label="Chia sẻ dữ liệu"></dialog>
+<dialog id="writebox" aria-label="Luyện viết"></dialog>
+<script src="/static/vendor/hanzi-writer.min.js"></script>
 <script type="module" src="/static/reader.js"></script>
 </body>
 </html>
