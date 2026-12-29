@@ -13,18 +13,23 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import dictionary, gemini, ocr, pages, share, strokes
+from . import audio, dictionary, gemini, ocr, pages, share, strokes
 from .store import Store
 
 STATIC = Path(__file__).parent / "static"
 PICK = {"files": "'\\n'.join(f.askopenfilenames(title='Chọn file PDF (giữ Ctrl để chọn nhiều)', filetypes=[('PDF', '*.pdf')]))",
-        "folder": "f.askdirectory(title='Chọn thư mục chứa PDF')"}
+        "folder": "f.askdirectory(title='Chọn thư mục chứa PDF')",
+        "audio": "f.askdirectory(title='Chọn thư mục chứa file nghe')"}
 PICKER = ("import tkinter as t, tkinter.filedialog as f, sys; r=t.Tk(); r.withdraw(); r.attributes('-topmost',1);"
           "sys.stdout.reconfigure(encoding='utf-8'); print(%s)")
 
 
 class AddBooks(BaseModel):
     paths: list[str] = Field(min_length=1)  # file PDF và/hoặc thư mục
+
+
+class AudioFolder(BaseModel):
+    folder: str = Field(min_length=1, max_length=1000)
 
 
 class Position(BaseModel):
@@ -126,7 +131,7 @@ def create_app(db_path):
         return store.all("SELECT id, title, pages, last_page, path FROM books ORDER BY id")
 
     @app.post("/api/pick/{kind}")
-    def pick(kind: Literal["files", "folder"]):
+    def pick(kind: Literal["files", "folder", "audio"]):
         r = subprocess.run([sys.executable, "-c", PICKER % PICK[kind]], capture_output=True, encoding="utf-8")
         if r.returncode:
             raise HTTPException(500, "Không mở được cửa sổ chọn file.")
@@ -157,6 +162,29 @@ def create_app(db_path):
         store.run("UPDATE books SET last_page=? WHERE id=?", body.page, book_id)
         return {"ok": True}
 
+    def audio_files(book):
+        row = store.one("SELECT folder FROM audio WHERE book=?", book["id"])
+        return audio.files(book["path"], row and row["folder"])
+
+    @app.get("/api/books/{book_id}/audio")
+    def audio_list(book_id: int):
+        return {"keys": list(audio_files(book_or_404(book_id)))}
+
+    @app.post("/api/books/{book_id}/audio")
+    def audio_folder(book_id: int, body: AudioFolder):
+        book_or_404(book_id)
+        if not Path(body.folder).is_dir():
+            raise HTTPException(400, "Không tìm thấy thư mục này")
+        store.run("INSERT OR REPLACE INTO audio VALUES(?,?)", book_id, body.folder)
+        return audio_list(book_id)
+
+    @app.get("/api/books/{book_id}/audio/file")
+    def audio_file(book_id: int, key: str):
+        found = audio_files(book_or_404(book_id)).get(key)  # chỉ phát file có trong danh sách
+        if not found:
+            raise HTTPException(404, "Không thấy file nghe này")
+        return FileResponse(found)
+
     @app.get("/api/books/{book_id}/ratios")
     def ratios(book_id: int):
         return pages.page_ratios(book_or_404(book_id)["path"])
@@ -181,7 +209,7 @@ def create_app(db_path):
             owner = [i for i, c in enumerate(line) for _ in c["c"]]
             words = [(owner[a], owner[b - 1] + 1) for a, b in dictionary.segment("".join(c["c"] for c in line))]
             out.append({"chars": line, "words": words} | ({"cut": marks[n]} if n in marks else {}))
-        return {"lines": out, "cuts": cuts, "device": ocr.device()}
+        return {"lines": out, "cuts": cuts, "tracks": audio.labels(lines, audio_files(book)), "device": ocr.device()}
 
     @app.get("/api/books/{book_id}/pages/{page}/text")
     def text(book_id: int, page: int):

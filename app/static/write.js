@@ -1,4 +1,5 @@
 import {$, api, el, guard} from './common.js';
+import {speaker} from './speech.js';
 
 /* Hộp luyện viết: xem từng nét, viết theo mẫu mờ, viết từ trí nhớ (che chữ). Chấm nét bằng Hanzi Writer. */
 const HAN = /[\u3400-\u9fff\uf900-\ufaff]/;
@@ -49,7 +50,7 @@ export async function practice(w, {mode = 'watch', title = 'Luyện viết', onG
       b.onclick = () => restart(i);
       return b;
     }));
-    info.replaceChildren(el('span', {className: 'py', textContent: w.pinyin || ''}), w.pinyin && w.hanviet ? ' · ' : '', el('span', {className: 'hv', textContent: w.hanviet || ''}),
+    info.replaceChildren(el('span', {className: 'py', textContent: w.pinyin || ''}), w.pinyin && w.hanviet ? ' · ' : '', el('span', {className: 'hv', textContent: w.hanviet || ''}), ' ', speaker(w.word),
       el('div', {textContent: hidden() ? maskAll(w.meaning) : w.meaning || ''}),
       w.sentence ? el('div', {className: 'han hint', textContent: hidden() ? mask(w.sentence, w.word) : w.sentence}) : '');
     for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.m === mode);

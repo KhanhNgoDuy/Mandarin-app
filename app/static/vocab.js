@@ -1,4 +1,5 @@
 import {$, api, el, guard} from './common.js';
+import {speaker} from './speech.js';
 import {refreshDue} from './review.js';
 let latest = 0;
 /* Lọc "chỉ từ trong sách đang mở"; Sổ từ và Luyện viết dùng chung lựa chọn này. */
@@ -17,7 +18,7 @@ export async function showVocab(openBook, book) {
       words.length ? el('a', {href: '/api/vocab.csv' + (only ? '?book=' + book.id : ''), textContent: 'Xuất CSV cho Anki'}) : ''),
     control,
     words.length ? el('table', {}, ...words.map(v => el('tr', {},
-      el('td', {}, el('span', {className: 'han', textContent: v.word})),
+      el('td', {}, el('span', {className: 'han', textContent: v.word}), el('div', {}, speaker(v.word))),
       el('td', {}, el('span', {className: 'py', textContent: v.pinyin}), ' · ', el('span', {className: 'hv', textContent: v.hanviet}), el('div', {textContent: v.meaning}),
         el('small', {className: 'hint', textContent: v.sentence}),
         v.title ? el('button', {className: 'link', textContent: `${v.title} tr.${v.page}`, onclick: guard(() => openBook(v.book, v.page))}) : '',

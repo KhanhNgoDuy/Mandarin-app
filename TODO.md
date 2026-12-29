@@ -1,6 +1,6 @@
 # Việc sẽ làm
 
-Đã xong: ẩn khối Giản thể, luyện viết chữ.
+Đã xong: ẩn khối Giản thể, luyện viết chữ, file nghe và giọng đọc.
 
 ## 1. Chữ Giản thể lẻ
 
@@ -40,12 +40,8 @@
 
 **Xong khi:** thêm cuốn đầy đủ thì thấy ngay 15 bài với đúng số trang như các file tách tay (ví dụ bài 9: trang 238–265); chọn bài 9 thì chỉ lật trong 28 trang đó.
 
-## 4. Phát âm
+## 4. Hướng dẫn phát âm
 
-- [ ] Nút loa cho từ và câu, dùng giọng đọc `zh-TW` của trình duyệt hoặc Windows; có đọc chậm.
-- [ ] Máy hiện **chỉ có giọng tiếng Anh**: app phải nhận ra và chỉ cách cài gói tiếng Trung (Đài Loan) trong cài đặt Windows, không đọc bằng giọng sai.
-- [ ] Chỉ dùng giọng chạy trên máy theo mặc định; giọng online sẽ gửi chữ ra ngoài nên phải để người dùng tự bật.
-- [ ] Hướng dẫn phát âm: hiện chú âm (ㄅㄆㄇ) cạnh pinyin, đường thanh điệu, ghi chú biến điệu của 不, 一 và hai thanh 3 liền nhau.
-- [ ] Mở rộng: thư mục sách có 211 file mp3. Số track in trên trang (ví dụ `01-06`) có thể nối với file tương ứng để bấm nghe ngay tại chỗ.
+Đã xong: nghe file mp3 của sách theo số track, đọc từ và câu bằng giọng Đài Loan.
 
-**Xong khi:** với một từ bất kỳ trong bài 2-1, nghe được giọng Đài Loan khi đã ngắt mạng.
+- [ ] Hiện chú âm (ㄅㄆㄇ) cạnh pinyin, đường thanh điệu, ghi chú biến điệu của 不, 一 và hai thanh 3 liền nhau.

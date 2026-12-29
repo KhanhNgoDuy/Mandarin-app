@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS glyph_fixes(book INTEGER, glyph TEXT, ch TEXT, PRIMAR
 CREATE TABLE IF NOT EXISTS vocab(id INTEGER PRIMARY KEY, word TEXT, pinyin TEXT, hanviet TEXT, meaning TEXT,
     sentence TEXT, book INTEGER, page INTEGER, created REAL, ease REAL DEFAULT 2.5, interval REAL DEFAULT 0,
     reps INTEGER DEFAULT 0, due REAL, UNIQUE(word, pinyin));
+CREATE TABLE IF NOT EXISTS audio(book INTEGER PRIMARY KEY, folder TEXT);
 CREATE TABLE IF NOT EXISTS chats(id INTEGER PRIMARY KEY, title TEXT, sentence TEXT, book INTEGER, page INTEGER, updated REAL);
 CREATE TABLE IF NOT EXISTS turns(id INTEGER PRIMARY KEY, chat INTEGER, kind TEXT, question TEXT, selection TEXT,
     context TEXT, answer TEXT, steps TEXT, created REAL);

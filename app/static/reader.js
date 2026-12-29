@@ -7,6 +7,8 @@ import {showVocab} from './vocab.js';
 import {refreshDue, showReview} from './review.js';
 import {practice} from './write.js';
 import {showDrill} from './drill.js';
+import {setBook} from './player.js';
+import {speaker, speakers} from './speech.js';
 
 let books = [], book = null;
 const HAN = /[\u3400-\u9fff\uf900-\ufaff]/, END = /[。？！?!]/;
@@ -30,6 +32,7 @@ export async function openBook(id, at) {
   $('page').max = book.pages;
   if (!$('vocab').hidden) guard(showVocab)(openBook, book);
   if (!$('drill').hidden) guard(showDrill)(openBook, book);
+  guard(setBook)(book, () => openBook(book.id, view.page));
   await view.open(book, at || book.last_page);
   watchScan();
 }
@@ -72,7 +75,10 @@ async function look(text, sentence, p, target) {
     // Luyện dạng Phồn thể, kể cả khi tra từ một chữ Giản thể.
     const e0 = r.entries[0], w = {word: e0?.trad || r.text, pinyin: e0?.pinyin, hanviet: e0?.hanviet, meaning: e0?.defs.slice(0, 4).join('; '), sentence};
     out.push(el('div', {className: 'row'}, el('button', {textContent: 'Xem cách viết', onclick: guard(() => practice(w))}),
-      el('button', {textContent: 'Viết từ trí nhớ', onclick: guard(() => practice(w, {mode: 'memory'}))})));
+      el('button', {textContent: 'Viết từ trí nhớ', onclick: guard(() => practice(w, {mode: 'memory'}))})),
+      el('div', {className: 'row'}, ...speakers(w.word)));
+    if (new Set(r.entries.map(e => e.pinyin.toLowerCase())).size > 1) out.push(el('p', {className: 'hint', textContent: 'Từ này có nhiều âm; giọng máy tự chọn một âm khi đọc.'}));
+    if (full && full !== r.text) out.push(el('p', {className: 'han-text'}, speaker(full), ' ', full));
     if (!r.entries.length) out.push(el('p', {className: 'hint', textContent: 'Từ điển không có chữ này.'}));
     r.entries.forEach(e => out.push(el('div', {className: 'entry'},
       el('div', {}, el('span', {className: 'py', textContent: e.pinyin}), ' · ', el('span', {className: 'hv', textContent: e.hanviet || '(không rõ Hán Việt)'}),
@@ -83,7 +89,7 @@ async function look(text, sentence, p, target) {
     if (r.chars.length) out.push(el('table', {}, ...r.chars.map(c => el('tr', {},
       el('td', {}, link(c.text, sentence, p)), el('td', {}, el('b', {textContent: c.hanviet}), el('small', {textContent: c.defs.join('; ')}))))));
   } else {
-    out.push(el('div', {className: 'han', style: 'font-size:20px', textContent: r.text}), translation,
+    out.push(el('div', {className: 'han', style: 'font-size:20px', textContent: r.text}), el('div', {className: 'row'}, ...speakers(r.text)), translation,
       el('p', {className: 'hint', textContent: 'Ghép nghĩa từng từ, không phải bản dịch cả câu. Bấm vào từ để xem đủ nghĩa.'}));
     const hv = r.tokens.map(t => t.entries[0]?.hanviet.split('/')[0] || t.text).join(' ');
     out.push(el('p', {}, el('b', {textContent: 'Hán Việt: '}), hv));

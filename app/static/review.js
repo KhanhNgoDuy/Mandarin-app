@@ -1,4 +1,5 @@
 import {$, api, el, guard} from './common.js';
+import {speaker} from './speech.js';
 import {mask, maskAll, practice} from './write.js';
 export async function refreshDue() {
   const r = await api('/review');
@@ -14,7 +15,7 @@ export async function showReview(openBook) {
   const kind = el('select', {'aria-label': 'Kiểu ôn', onchange: guard(async () => { localStorage.review = kind.value; await showReview(openBook); })},
     el('option', {value: 'read', textContent: 'Nhìn chữ, nhớ nghĩa'}), el('option', {value: 'write', textContent: 'Nhìn nghĩa, viết chữ'}));
   kind.value = writing ? 'write' : 'read';
-  const back = el('div', {hidden: true}, writing ? el('div', {className: 'big han', textContent: v.word}) : '', el('div', {className: 'py', textContent: v.pinyin}), el('div', {className: 'hv', textContent: v.hanviet}),
+  const back = el('div', {hidden: true}, writing ? el('div', {className: 'big han', textContent: v.word}) : '', el('div', {className: 'py'}, v.pinyin + ' ', speaker(v.word)), el('div', {className: 'hv', textContent: v.hanviet}),
     el('p', {textContent: v.meaning}), v.book ? el('button', {className: 'link', textContent: `Mở ${v.title} tr.${v.page}`, onclick: guard(() => openBook(v.book, v.page))}) : '',
     el('div', {className: 'grades'}, ...[['again', 'Quên'], ['hard', 'Khó'], ['good', 'Được'], ['easy', 'Dễ']].map(([g, t]) => el('button', {textContent: t, onclick: grade(g)}))));
   const front = writing

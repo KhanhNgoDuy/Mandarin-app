@@ -1,4 +1,5 @@
 import {$, api, el, say} from './common.js';
+import {play} from './player.js';
 
 /* Hiển thị trang PDF: từng trang hoặc cuộn liên tục, phóng to, lớp chữ để bôi đen.
    Chỉ các trang gần màn hình mới có ảnh và chữ; trang ở xa chỉ là khung trống đúng kích thước. */
@@ -110,6 +111,13 @@ function drawText(s) {
     span.style.cssText = `left:${c.x * 100}%;top:${moveY(s, c.y) * 100}%;width:${c.w * 100}%;height:${c.h / shrink(s) * 100}%;font-size:${Math.min(c.h * r, c.w * (HAN.test(c.c) ? 1 : 1.8)) * 100}cqw`;
     return span;
   }))));
+  for (const t of s.data.tracks) {
+    if (hides(s.data.lines[t.line], s)) continue;
+    const b = el('button', {className: 'track', textContent: '▶ ' + t.name, title: 'Nghe track ' + t.name, onclick: () => play(t.key)});
+    b.dataset.key = t.key;
+    b.style.cssText = `right:${(1 - t.x - t.w - .012) * 100}%;top:${(moveY(s, t.y) + t.h / shrink(s) / 2) * 100}%;font-size:${t.h * r * 80}cqw`;
+    layer.append(b);
+  }
   s.node.querySelector('.layer')?.remove();
   s.node.append(layer);
 }
