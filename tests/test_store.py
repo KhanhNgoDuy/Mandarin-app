@@ -2,6 +2,10 @@ import csv
 import io
 import time
 
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import create_app
 from app.store import DAY, Store, schedule
 
 
@@ -44,3 +48,23 @@ def test_changed_file_drops_ocr(tmp_path):
     s.save_ocr(b, 1, [[{"c": "超", "g": "f#1"}]])
     assert s.votes(b, {"f#1"}) == {"f#1": {"超": 1}}
     assert s.add_book("x.pdf", "t", 5, "2") == b and s.load_ocr(b, 1) is None
+
+
+def test_extra_review_keeps_schedule(tmp_path):
+    s = Store(tmp_path / "a.db")
+    v = s.review(s.add_vocab("起來", "", "", "", "", None, None)["id"], "easy")  # đến hạn sau 4 ngày
+    for g in ("good", "easy"):
+        assert s.review(v["id"], g) == v
+    hard = s.review(v["id"], "hard")
+    assert hard["ease"] == pytest.approx(v["ease"] - 0.15) and (hard["due"], hard["interval"], hard["reps"]) == (v["due"], v["interval"], v["reps"])
+    assert s.review(v["id"], "again")["due"] < time.time() + 601
+
+
+def test_extra_words_hardest_first(tmp_path):
+    app = create_app(tmp_path / "a.db")
+    c, s = TestClient(app), app.state.store
+    ids = {w: s.add_vocab(w, "", "", "", "", None, None)["id"] for w in ("易", "難", "中", "新")}
+    for w, g in (("易", "easy"), ("難", "hard"), ("中", "good")):
+        s.review(ids[w], g)
+    r = c.get("/api/review").json()
+    assert [x["word"] for x in r["cards"]] == ["新"] and [x["word"] for x in r["extra"]] == ["難", "中", "易"]

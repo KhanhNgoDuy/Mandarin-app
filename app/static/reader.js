@@ -2,6 +2,7 @@ import {$, api, el, guard, say, showTab} from './common.js';
 import {gemini} from './gemini.js';
 import {initChat, pageChanged, setPicked, showChat, translateBox} from './chat.js';
 import {view} from './pages.js';
+import {openSettings} from './settings.js';
 import {openShare} from './share.js';
 import {showVocab} from './vocab.js';
 import {refreshDue, showReview} from './review.js';
@@ -190,6 +191,7 @@ const pick = kind => guard(async () => {
   paths.length ? await add(paths, kind === 'files') : say('');
 });
 
+$('settings').onclick = guard(openSettings);
 $('share').onclick = () => openShare(async () => { await loadBooks(); await refreshDue(); });
 $('addfile').onclick = $('addfile2').onclick = pick('files');
 $('addfolder').onclick = $('addfolder2').onclick = pick('folder');

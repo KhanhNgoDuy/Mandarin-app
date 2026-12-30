@@ -46,6 +46,8 @@ Book 2/
 - **Luyện viết**: khi tra một từ, chọn **Xem cách viết** hoặc **Viết từ trí nhớ** (che chữ). App chấm từng nét về vị trí, hướng, hình dạng và thứ tự. Tab **Luyện viết** liệt kê các từ đã lưu nhưng giấu chữ Hán; viết từng từ hoặc **Luyện lần lượt** theo thứ tự ngẫu nhiên. Tab Ôn tập có kiểu **Nhìn nghĩa, viết chữ**.
 - **File nghe**: file mp3 nằm cạnh PDF hoặc trong thư mục con được tìm tự động. Số track in trên trang (ví dụ `09-01`) thành nút bấm nghe nếu trùng tên file; nút **File nghe** mở thanh phát với tốc độ, lùi 5 giây và lặp lại.
 - **Nghe**: đọc từ hoặc câu bằng giọng Đài Loan. Nếu Windows chưa cài giọng này, app hỏi trước khi dùng giọng online của trình duyệt (Edge có sẵn), khi đó chữ được gửi tới Microsoft hoặc Google.
+- **Ôn tập**: từ đến hạn hiện trước (mặc định Quên: 10 phút; Khó / Được: 1 ngày; Dễ: 4 ngày; các lần sau giãn dần). Hết từ đến hạn thì ôn thêm các từ còn lại, từ khó trước.
+- **Cài đặt** (nút bánh răng ở góc trên bên phải): thời gian ôn cho từng mức, model và mức suy nghĩ của Gemini (danh sách lọc theo loại key Miễn phí / Trả phí, nút **Kiểm tra model** để xác minh bằng cách gọi thử, nút **Thử** để so tốc độ và chất lượng), thời gian giữ bộ nhận chữ. Lưu trong `data/app.db`, không nằm trong gói chia sẻ.
 - **Quét cả sách**: nhận chữ trước, chạy nền.
 - **Dịch câu / Hỏi đáp**: dùng Gemini API. Lần đầu, mở tab Hỏi đáp và dán key tạo ở https://aistudio.google.com/apikey. Câu đã dịch và hội thoại được lưu lại, xem không cần mạng.
 - **Hỏi trên trang Gemini**: copy câu hỏi và mở Gemini, bấm Ctrl+V để dán (dùng gói trả phí của bạn).
@@ -54,9 +56,9 @@ Book 2/
 
 Dữ liệu của bạn (sổ từ, bản sửa) nằm ở `data/app.db`; sao lưu file này là đủ. API key nằm riêng ở `data/gemini.key` (chữ thường, không mã hóa); đừng chia sẻ file này.
 
-Bộ nhận chữ chỉ nạp khi có trang cần quét và tự tắt sau 2 phút không dùng để trả RAM/VRAM; đổi bằng `MANDARIN_OCR_IDLE` (giây).
+Bộ nhận chữ chỉ nạp khi có trang cần quét và tự tắt sau 2 phút không dùng để trả RAM/VRAM; đổi trong **Cài đặt**.
 
-Tuỳ chọn: đặt `MANDARIN_GEMINI_MODEL` để đổi model (mặc định `gemini-helium`); đặt biến môi trường `MANDARIN_GPU=cpu` nếu GPU gây lỗi (chậm hơn khoảng 20 lần).
+Tuỳ chọn: đặt biến môi trường `MANDARIN_GPU=cpu` nếu GPU gây lỗi (chậm hơn khoảng 20 lần).
 Chạy test: `.venv\Scripts\python -m pytest`
 
 ## Nguồn và giấy phép

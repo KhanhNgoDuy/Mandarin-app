@@ -13,8 +13,8 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import audio, dictionary, gemini, ocr, pages, share, strokes
-from .store import Store
+from . import audio, dictionary, gemini, ocr, pages, settings, share, strokes
+from .store import Store, schedule
 
 STATIC = Path(__file__).parent / "static"
 PICK = {"files": "'\\n'.join(f.askopenfilenames(title='Chọn file PDF (giữ Ctrl để chọn nhiều)', filetypes=[('PDF', '*.pdf')]))",
@@ -87,6 +87,15 @@ class Ask(BaseModel):
     page: int | None = None
 
 
+class CheckModel(BaseModel):
+    model: str = Field(pattern=settings.MODEL_NAME)
+
+
+class TryModel(BaseModel):
+    model: str = Field(pattern=settings.MODEL_NAME)
+    thinking: settings.Thinking
+
+
 class Grade(BaseModel):
     grade: Literal["again", "hard", "good", "easy"]
 
@@ -96,6 +105,12 @@ def create_app(db_path):
     store = Store(db_path)
     scanner = pages.Scanner(store)
     app.state.store, app.state.scanner = store, scanner
+    app.state.settings = settings.load(store)
+
+    def config():
+        return app.state.settings
+
+    ocr.worker.idle = config().ocr.idle
     key = gemini.KeyFile(Path(db_path).with_name("gemini.key"))
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
 
@@ -220,7 +235,7 @@ def create_app(db_path):
             except Exception as e:
                 raise HTTPException(500, f"Không nhận được chữ: {e}")
         done = store.done_pages(book_id)
-        for n in range(page + 1, min(page + 3, book["pages"]) + 1):
+        for n in range(page + 1, min(page + config().ocr.ahead, book["pages"]) + 1):
             if n not in done:
                 scanner.request(book, n, 1)
         return page_payload(book, page)
@@ -291,7 +306,10 @@ def create_app(db_path):
         return {**chat, "turns": [{k: t[k] for k in keep} for t in chat["turns"]]}
 
     def run_turn(chat, turn, book, page):
-        answer, steps = gemini.ask(key.get(), (chat["turns"] if chat else []) + [turn])
+        answer, steps = gemini.ask(key.get(), (chat["turns"] if chat else []) + [turn],
+                                   (config().gemini.translate_model, config().gemini.translate_thinking),
+                                   (config().gemini.ask_model, config().gemini.ask_thinking),
+                                   config().gemini.patience, config().gemini.history)
         saved = store.add_turn(chat["id"] if chat else None, turn, answer, steps, book, page)
         if not saved:
             raise HTTPException(404, "Hội thoại này đã bị xóa")
@@ -299,7 +317,7 @@ def create_app(db_path):
 
     @app.get("/api/gemini")
     def gemini_state():
-        return {"ready": bool(key.get()), "model": gemini.MODEL}
+        return {"ready": bool(key.get()), "model": config().gemini.ask_model}
 
     @app.post("/api/gemini")
     def set_key(body: Key):
@@ -312,6 +330,49 @@ def create_app(db_path):
     def clear_key():
         key.clear()
         return gemini_state()
+
+    @app.get("/api/gemini/models")
+    def models():
+        return gemini.list_models(key.get())
+
+    @app.post("/api/gemini/check")
+    def check_model(body: CheckModel):
+        return {"state": gemini.check_model(key.get(), body.model)}
+
+    @app.post("/api/gemini/try")
+    def try_model(body: TryModel):
+        start, sample = time.time(), {"kind": "translate", "question": "", "selection": "我哪裡也沒去，忙著搬家。", "context": ""}
+        choice = (body.model, body.thinking)
+        answer, _ = gemini.ask(key.get(), [sample], choice, choice, patience=90)
+        return {"answer": answer, "seconds": round(time.time() - start, 1)}
+
+    def parsed(kind, data):
+        try:
+            return settings.parse(kind, data)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @app.get("/api/settings")
+    def get_settings():
+        return {"values": config(), "defaults": settings.Settings()}
+
+    @app.put("/api/settings")
+    def set_settings(body: dict):
+        new = parsed(settings.Settings, body)
+        settings.save(store, new)
+        app.state.settings, ocr.worker.idle = new, new.ocr.idle
+        return get_settings()
+
+    @app.post("/api/settings/preview")
+    def preview(body: dict):
+        """Số ngày giữa các lần ôn nếu một từ mới luôn được chọn cùng một mức."""
+        steps, out = parsed(settings.Review, body).model_dump(), {}
+        for grade in ("hard", "good", "easy"):
+            ease, interval, reps, out[grade] = 2.5, 0, 0, []
+            for _ in range(5):
+                ease, interval, reps, _wait = schedule(ease, interval, reps, grade, steps)
+                out[grade].append(interval)
+        return out
 
     @app.post("/api/translate")
     def translate(body: Translate):
@@ -393,11 +454,15 @@ def create_app(db_path):
         now = time.time()
         return {"cards": store.all("SELECT v.*, b.title FROM vocab v LEFT JOIN books b ON b.id=v.book "
                                    "WHERE v.due<=? ORDER BY v.due LIMIT 100", now),
+                # Từ chưa đến hạn, để ôn thêm: khó trước, đã thuộc sau.
+                "extra": store.all("SELECT v.*, b.title FROM vocab v LEFT JOIN books b ON b.id=v.book "
+                                   "WHERE v.due>? ORDER BY v.ease, v.interval, v.due", now),
+                "again": config().review.again,
                 "next": store.one("SELECT MIN(due) t FROM vocab WHERE due>?", now)["t"]}
 
     @app.post("/api/review/{vid}")
     def review(vid: int, body: Grade):
-        card = store.review(vid, body.grade)
+        card = store.review(vid, body.grade, config().review.model_dump())
         if not card:
             raise HTTPException(404, "Không có từ này")
         return card

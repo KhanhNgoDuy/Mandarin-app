@@ -1,4 +1,6 @@
 import json
+import threading
+import time
 
 import httpx
 import pytest
@@ -76,6 +78,7 @@ def test_translate_then_follow_up_keeps_context(g):
     chat = c.post("/api/translate", json=t).json()
     assert chat["turns"][0]["answer"] == "trả lời 1"
     body = g.sent[-1][2]
+    assert body["model"] == gemini.FAST_MODEL and body["generation_config"] == {"thinking_level": "minimal"}
     assert body["store"] is False and "她笑起來很美。" in body["input"][0]["content"] and "trang A" in body["input"][0]["content"]
     # dịch lại câu cũ: lấy bản đã lưu, không gọi mạng
     n = len(g.sent)
@@ -84,6 +87,7 @@ def test_translate_then_follow_up_keeps_context(g):
     c2 = TestClient(create_app(g.db))
     again = c2.post("/api/ask", json={"chat": chat["id"], "question": "起來 là gì?", "context": "trang A"}).json()
     assert [x["answer"] for x in again["turns"]] == ["trả lời 1", "trả lời 2"]
+    assert g.sent[-1][2]["model"] == gemini.MODEL
     assert [s["type"] for s in g.input] == ["user_input", "thought", "model_output", "user_input"]
     assert g.input[1] == {"type": "thought", "signature": "sig1"}
     assert g.input[3]["content"] == "起來 là gì?"  # trang không đổi nên không gửi lại
@@ -124,3 +128,43 @@ def test_retries_once_when_busy(g):
     c = with_key(g)
     g.fail = [(503, {})]
     assert c.post("/api/ask", json={"question": "hi"}).status_code == 200
+
+
+def test_stuck_request_gets_a_backup():
+    release, calls = threading.Event(), []
+
+    def call(first, second):
+        calls.append(1)
+        r = first if len(calls) == 1 else second
+        if r == "stuck":
+            release.wait(5)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+    def run(first, second=None):
+        calls.clear()
+        return gemini._first(lambda: call(first, second), 0.05)
+
+    start = time.time()
+    assert run("ok") == "ok" and len(calls) == 1
+    assert run("stuck", "backup") == "backup" and len(calls) == 2
+    with pytest.raises(gemini.GeminiError):  # lỗi thật (sai key, hết lượt) báo ngay, không gửi lại
+        run(gemini.GeminiError(429, "x"))
+    assert len(calls) == 1 and time.time() - start < 2
+    # Yêu cầu dự phòng lỗi thì vẫn chờ yêu cầu đầu.
+    threading.Timer(0.3, release.set).start()
+    assert run("stuck", gemini.GeminiError(429, "x")) == "stuck"
+
+
+def test_model_check_tells_paid_only_from_busy(g):
+    c = with_key(g)
+    zero = {"error": {"message": "Rate limit exceeded for model x (limit: 0 input tokens per minute on Free Tier)."}}
+    used = {"error": {"message": "Rate limit exceeded for model x (limit: 10 requests per minute on Free Tier)."}}
+    check = lambda: c.post("/api/gemini/check", json={"model": "gemini-x"}).json()["state"]
+    for fail, state in (([], "ok"), ([(429, zero)], "no"), ([(429, used)], "ok"), ([(404, {})], "no"),
+                        ([(503, {}), (503, {})], "unknown"), ([httpx.ReadTimeout("x")], "unknown")):
+        g.fail = list(fail)
+        assert check() == state
+    g.fail = [(429, zero)]
+    assert "không dùng được model" in c.post("/api/ask", json={"question": "hi"}).json()["detail"]

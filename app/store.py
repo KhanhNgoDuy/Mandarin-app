@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS vocab(id INTEGER PRIMARY KEY, word TEXT, pinyin TEXT,
     sentence TEXT, book INTEGER, page INTEGER, created REAL, ease REAL DEFAULT 2.5, interval REAL DEFAULT 0,
     reps INTEGER DEFAULT 0, due REAL, UNIQUE(word, pinyin));
 CREATE TABLE IF NOT EXISTS audio(book INTEGER PRIMARY KEY, folder TEXT);
+CREATE TABLE IF NOT EXISTS settings(name TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS chats(id INTEGER PRIMARY KEY, title TEXT, sentence TEXT, book INTEGER, page INTEGER, updated REAL);
 CREATE TABLE IF NOT EXISTS turns(id INTEGER PRIMARY KEY, chat INTEGER, kind TEXT, question TEXT, selection TEXT,
     context TEXT, answer TEXT, steps TEXT, created REAL);
@@ -28,18 +29,22 @@ CREATE INDEX IF NOT EXISTS turns_chat ON turns(chat);
 """
 
 
-def schedule(ease, interval, reps, grade):
-    """SM-2 với 4 mức. Trả về (ease, interval theo ngày, reps, số giây tới lần ôn kế)."""
+STEPS = {"again": 10, "hard1": 1, "good1": 1, "easy1": 4, "hard2": 3, "good2": 6, "easy2": 8, "spread": 100, "longest": 3650}
+
+
+def schedule(ease, interval, reps, grade, steps=STEPS):
+    """SM-2 với 4 mức; steps: các mốc thời gian trong Cài đặt. Trả về (ease, interval theo ngày, reps, số giây tới lần ôn kế)."""
     if grade == "again":
-        return max(1.3, ease - 0.2), 0, 0, 600
-    if reps == 0:
-        interval = {"hard": 1, "good": 1, "easy": 4}[grade]
+        return max(1.3, ease - 0.2), 0, 0, steps["again"] * 60
+    if reps == 0 or steps["spread"] == 0:  # độ giãn 0: chu kỳ cố định, lần nào cũng như lần đầu
+        interval = steps[grade + "1"]
     elif reps == 1:
-        interval = {"hard": 3, "good": 6, "easy": 8}[grade]
+        interval = steps[grade + "2"]
     else:
-        interval = max(interval + 1, interval * {"hard": 1.2, "good": ease, "easy": ease * 1.3}[grade])
+        grow = {"hard": 1.2, "good": ease, "easy": ease * 1.3}[grade]
+        interval = max(interval + 1, interval * (1 + (grow - 1) * steps["spread"] / 100))
     ease = max(1.3, ease + {"hard": -0.15, "good": 0, "easy": 0.15}[grade])
-    interval = round(interval)
+    interval = min(round(interval), steps["longest"])
     return ease, interval, reps + 1, interval * DAY
 
 
@@ -152,12 +157,17 @@ class Store:
                      "VALUES(?,?,?,?,?,?,?,?,?)", word, pinyin, hanviet, meaning, sentence, book, page, now, now)
             return self.one("SELECT * FROM vocab WHERE word=? AND pinyin=?", word, pinyin)
 
-    def review(self, vid, grade):
+    def review(self, vid, grade, steps=STEPS):
         with self.lock:
             v = self.one("SELECT * FROM vocab WHERE id=?", vid)
             if not v:
                 return None
-            ease, interval, reps, wait = schedule(v["ease"], v["interval"], v["reps"], grade)
+            if v["due"] > time.time() and grade != "again":
+                # Ôn thêm khi chưa đến hạn: không dời lịch, chỉ ghi nhận từ khó để lần sau hiện trước.
+                if grade == "hard":
+                    self.run("UPDATE vocab SET ease=? WHERE id=?", max(1.3, v["ease"] - 0.15), vid)
+                return self.one("SELECT * FROM vocab WHERE id=?", vid)
+            ease, interval, reps, wait = schedule(v["ease"], v["interval"], v["reps"], grade, steps)
             self.run("UPDATE vocab SET ease=?, interval=?, reps=?, due=? WHERE id=?",
                      ease, interval, reps, time.time() + wait, vid)
             return self.one("SELECT * FROM vocab WHERE id=?", vid)
