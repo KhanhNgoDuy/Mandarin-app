@@ -6,14 +6,14 @@ import time
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import audio, dictionary, gemini, ocr, pages, settings, share, strokes
+from . import audio, dictionary, gemini, ime, ocr, pages, settings, share, strokes
 from .store import Store, schedule
 
 STATIC = Path(__file__).parent / "static"
@@ -292,6 +292,10 @@ def create_app(db_path):
     @app.post("/api/lookup")
     def lookup(body: Lookup):
         return dictionary.lookup(body.text)
+
+    @app.get("/api/suggest")
+    def suggest(q: str = Query(max_length=80)):
+        return ime.suggest(q)
 
     @app.get("/api/strokes/{ch}")
     def stroke_data(ch: str):

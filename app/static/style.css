@@ -34,6 +34,10 @@ nav{display:flex;border-bottom:1px solid var(--line)}
 nav button{flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 4px;background:none}
 nav .on{border-color:var(--accent);font-weight:600}nav b{color:var(--red)}
 .tab{flex:1;overflow:auto;padding:16px}
+#finder{position:sticky;top:-16px;z-index:2;display:flex;gap:6px;margin:-16px -16px 8px;padding:12px 16px;background:var(--panel)}#query{flex:1;min-width:0;font-family:"Segoe UI",var(--han)}
+#candidates{position:absolute;left:16px;right:16px;top:calc(100% - 8px);margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 6px 24px #0003;max-height:min(420px,60vh);overflow:auto}
+#candidates li{display:flex;gap:10px;align-items:baseline;padding:4px 8px;border-radius:6px}#candidates [role=option]{cursor:pointer}#candidates [aria-selected=true],#candidates [role=option]:hover{background:var(--tint)}
+#candidates .han{font-size:20px;white-space:nowrap}#candidates .py{font-size:14px;white-space:nowrap}#candidates .mean{color:var(--soft);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hint{color:var(--soft)}
 .han{font-family:var(--han)}
 .big{font-size:38px;line-height:1.25}

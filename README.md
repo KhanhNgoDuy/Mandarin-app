@@ -41,6 +41,7 @@ Book 2/
 - **Thêm file**: chọn một hoặc nhiều file PDF. **Thêm thư mục**: thêm mọi PDF trong thư mục. File gốc chỉ được đọc, không bị sửa.
 - **Xem**: Ctrl + lăn chuột trên trang để phóng to, hoặc chọn cỡ ở thanh trên. Nút **Cuộn liên tục** đổi giữa lật từng trang và lăn xuống. Kéo vạch giữa trang sách và khung bên phải để đổi độ rộng.
 - **Tra**: bấm một chữ để tra cả từ, hoặc bôi đen cụm/câu.
+- **Từ điển**: gõ chữ Hán vào ô ở đầu tab để dịch từ đó. Không cần bộ gõ tiếng Trung: gõ pinyin không dấu (`hanzi`, `woxihuanni`; `nv` cho 女; thêm số thanh nếu muốn, `han4zi4`) rồi chọn chữ bằng phím mũi tên và Enter.
 - **Gạch vàng**: chữ OCR chưa chắc. Bấm vào để xác nhận hoặc sửa.
 - **Ẩn Giản thể**: bỏ phần in lại bằng chữ Giản thể khỏi trang (chỉ lúc hiển thị). Bấm vạch **Đã ẩn phần Giản thể** để xem lại ở một trang, hoặc tắt nút này để xem ở mọi trang.
 - **Luyện viết**: khi tra một từ, chọn **Xem cách viết** hoặc **Viết từ trí nhớ** (che chữ). App chấm từng nét về vị trí, hướng, hình dạng và thứ tự. Tab **Luyện viết** liệt kê các từ đã lưu nhưng giấu chữ Hán; viết từng từ hoặc **Luyện lần lượt** theo thứ tự ngẫu nhiên. Tab Ôn tập có kiểu **Nhìn nghĩa, viết chữ**.

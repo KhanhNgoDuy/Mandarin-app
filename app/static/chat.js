@@ -108,7 +108,7 @@ async function draw(waiting) {
   t.scrollTop = t.scrollHeight;
 }
 
-/* Khối dịch câu trong tab Tra cứu. Câu đã dịch thì hiện lại ngay, không gọi mạng. */
+/* Khối dịch câu trong tab Từ điển. Câu đã dịch thì hiện lại ngay, không gọi mạng. */
 export function translateBox(sentence, context, page) {
   const {book} = where(), body = {sentence, context, book, page};
   const root = el('div', {className: 'box'});

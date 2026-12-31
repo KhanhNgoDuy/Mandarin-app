@@ -2,6 +2,7 @@ import {$, api, el, guard, say, showTab} from './common.js';
 import {gemini} from './gemini.js';
 import {initChat, pageChanged, setPicked, showChat, translateBox} from './chat.js';
 import {view} from './pages.js';
+import {initSearch} from './search.js';
 import {openSettings} from './settings.js';
 import {openShare} from './share.js';
 import {showVocab} from './vocab.js';
@@ -101,17 +102,17 @@ async function look(text, sentence, p, target) {
   }
   if (target && view.data(p)) out.push(fixBox(p, target));
   out.push(gemini(r.text, sentence || r.text));
-  $('lookup').replaceChildren(...out.filter(Boolean));
+  $('found').replaceChildren(...out.filter(Boolean));
   $('lookup').scrollTop = 0;
 }
 
 const link = (text, sentence, p) => el('button', {className: 'han link', textContent: text, onclick: guard(() => look(text, sentence, p))});
 
 function saveButton(word, e, sentence, p) {
-  const from = book.id;
+  const from = p ? book.id : null; // từ tự gõ thì không gắn với trang nào
   const b = el('button', {textContent: '＋ Lưu vào sổ từ'});
   b.onclick = guard(async () => {
-    await api('/vocab', 'POST', {word, pinyin: e.pinyin, hanviet: e.hanviet, meaning: e.defs.slice(0, 4).join('; '), sentence: sentence || '', book: from, page: p});
+    await api('/vocab', 'POST', {word, pinyin: e.pinyin, hanviet: e.hanviet, meaning: e.defs.slice(0, 4).join('; '), sentence: sentence || '', book: from, page: p || null});
     b.textContent = '✓ Đã lưu'; b.disabled = true; refreshDue();
   });
   return b;
@@ -125,7 +126,7 @@ function fixBox(p, {l, i}) {
   const send = (kind, text) => guard(async () => {
     const d = await api(url + 'fix', 'POST', {kind, text, ...at, everywhere: kind === 'char' && everywhere.checked});
     if (from !== book.id) return;
-    view.update(p, d, everywhere.checked); say('Đã sửa'); $('lookup').replaceChildren(el('p', {className: 'hint', textContent: 'Đã sửa. Bấm vào chữ để tra lại.'}));
+    view.update(p, d, everywhere.checked); say('Đã sửa'); $('found').replaceChildren(el('p', {className: 'hint', textContent: 'Đã sửa. Bấm vào chữ để tra lại.'}));
   });
   const one = el('input', {maxLength: 1, size: 3, className: 'han', 'aria-label': 'Chữ đúng'});
   const whole = el('input', {className: 'fixinput', value: lineText(line), 'aria-label': 'Cả dòng'});
@@ -192,6 +193,7 @@ const pick = kind => guard(async () => {
 });
 
 $('settings').onclick = guard(openSettings);
+initSearch(text => look(text, ''));
 $('share').onclick = () => openShare(async () => { await loadBooks(); await refreshDue(); });
 $('addfile').onclick = $('addfile2').onclick = pick('files');
 $('addfolder').onclick = $('addfolder2').onclick = pick('folder');
@@ -219,7 +221,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = guard(() => {
   if (b.dataset.tab === 'drill') return showDrill(openBook, book);
   if (b.dataset.tab === 'review') return showReview(openBook);
 }));
-$('lookup').replaceChildren(el('p', {className: 'hint', textContent: 'Bấm vào một chữ để tra cả từ, hoặc bôi đen một cụm hay một câu trên trang.'}));
+$('found').replaceChildren(el('p', {className: 'hint', textContent: 'Bấm vào một chữ để tra cả từ, hoặc bôi đen một cụm hay một câu trên trang. Từ không có trong sách thì gõ vào ô phía trên.'}));
 initChat({openBook, where: () => ({book: book?.id, page: book ? view.page : null, pageText: book ? textAround(view.data(view.page), 0, Infinity) : ''})});
 view.init({
   onPage(n) {

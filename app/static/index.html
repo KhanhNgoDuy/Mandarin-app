@@ -43,13 +43,20 @@
   <div id="splitter" role="separator" aria-orientation="vertical" aria-label="Độ rộng khung bên phải" aria-valuemin="280" tabindex="0" title="Kéo để đổi độ rộng, bấm đúp để về mặc định"></div>
   <aside id="side">
     <nav role="tablist">
-      <button data-tab="lookup" class="on">Tra cứu</button>
+      <button data-tab="lookup" class="on">Từ điển</button>
       <button data-tab="chat">Hỏi đáp</button>
       <button data-tab="vocab">Sổ từ</button>
       <button data-tab="drill">Luyện viết</button>
       <button data-tab="review">Ôn tập <b id="due"></b></button>
     </nav>
-    <div id="lookup" class="tab"></div>
+    <div id="lookup" class="tab">
+      <form id="finder" autocomplete="off">
+        <input id="query" role="combobox" aria-label="Chữ Hán hoặc pinyin cần dịch" aria-autocomplete="list" aria-expanded="false" aria-controls="candidates" placeholder="Gõ chữ Hán hoặc pinyin, ví dụ hanzi" maxlength="200" spellcheck="false" autocapitalize="off">
+        <button class="primary">Dịch</button>
+        <ul id="candidates" role="listbox" aria-label="Chọn chữ" hidden></ul>
+      </form>
+      <div id="found"></div>
+    </div>
     <div id="chat" class="tab" hidden></div>
     <div id="vocab" class="tab" hidden></div>
     <div id="drill" class="tab" hidden></div>
